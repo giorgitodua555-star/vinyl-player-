@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Are You Experienced?</title>
+<meta name="description" content="An interactive 3D record player. Pull a record from the crate and drop the needle.">
+<meta name="theme-color" content="#140d08">
+<link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script src="config.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.min.js",
+  "three/addons/geometries/RoundedBoxGeometry.js": "./vendor/three/RoundedBoxGeometry.js",
+  "three/addons/environments/RoomEnvironment.js": "./vendor/three/RoomEnvironment.js"
+} }
+</script>
+<!-- fetch every part at once instead of one after another (list all files in js/ here) -->
+<link rel="modulepreload" href="vendor/three/three.module.min.js">
+<link rel="modulepreload" href="vendor/three/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="vendor/three/RoomEnvironment.js">
+<link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/controls.js">
+<link rel="modulepreload" href="js/cover-background.js">
+<link rel="modulepreload" href="js/cover-shader.js">
+<link rel="modulepreload" href="js/crate.js">
+<link rel="modulepreload" href="js/edge-lights.js">
+<link rel="modulepreload" href="js/flight.js">
+<link rel="modulepreload" href="js/geometry.js">
+<link rel="modulepreload" href="js/layout.js">
+<link rel="modulepreload" href="js/lights.js">
+<link rel="modulepreload" href="js/living-covers.js">
+<link rel="modulepreload" href="js/paint-tile.js">
+<link rel="modulepreload" href="js/playback.js">
+<link rel="modulepreload" href="js/player.js">
+<link rel="modulepreload" href="js/records.js">
+<link rel="modulepreload" href="js/roam.js">
+<link rel="modulepreload" href="js/room.js">
+<link rel="modulepreload" href="js/scene.js">
+<link rel="modulepreload" href="js/settings.js">
+<link rel="modulepreload" href="js/sleeves.js">
+<link rel="modulepreload" href="js/songs.js">
+<link rel="modulepreload" href="js/state.js">
+<link rel="modulepreload" href="js/surfaces.js">
+<link rel="modulepreload" href="js/turntable.js">
+<link rel="modulepreload" href="js/tween.js">
+<link rel="modulepreload" href="js/util.js">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+
+<!-- the room: the cover as a plain picture, the living cover over it, coloured lights and dimming -->
+<div id="still" aria-hidden="true"><i></i><b></b></div>
+<script>
+  // the first cover is on screen right away, while the 3D parts are still loading
+  { const first = window.VINYL_CONFIG?.tracks?.[0]?.cover;
+    if (first) for (const el of document.getElementById('still').children) el.style.backgroundImage = `url("${first.replace(/"/g, '%22')}")`; }
+</script>
+<canvas id="cover" aria-hidden="true"></canvas>
+<div id="shade" aria-hidden="true"></div>
+<div id="room" aria-hidden="true"><i class="dim"></i><i class="wash"></i><i class="glow"></i></div>
+<canvas id="edgeLights" aria-hidden="true"></canvas>
+
+<!-- one surface over everything, so the picture and the 3D models look painted together -->
+<div id="unify" aria-hidden="true"><i class="lift"></i><i class="grade"></i><i class="grain"></i><i class="vig"></i></div>
+<div id="intro" aria-hidden="true"></div>
+
+<!-- the turntable (drawn by js/scene.js; this is where it takes clicks) -->
+<section id="stage" aria-label="3D record player"></section>
+
+<!-- the stack of records -->
+<main id="crate">
+  <ol id="records" class="unseen"></ol>
+  <button id="crateClose" aria-label="Close the records"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</main>
+<section id="caption" aria-label="Selected record">
+  <button id="capPrev" class="round" aria-label="Previous record"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="cap-text" aria-live="polite"><p id="capTitle"></p><p id="capArtist"></p></div>
+  <button id="capNext" class="round" aria-label="Next record"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button id="capPlay"></button>
+</section>
+
+<!-- phones: the same four buttons for every record -->
+<section id="player" aria-label="Player">
+  <div class="now"><p id="songTitle"></p><p id="songMeta"></p></div>
+  <div id="scrub" role="slider" tabindex="0" aria-label="Position in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+  <div class="buttons">
+    <button id="recordsBtn"><svg viewBox="0 0 24 24"><path d="M4 9h16v11H4zM6 6h12M8 3h8"/></svg><span>Records</span></button>
+    <button id="prevBtn"><svg class="solid" viewBox="0 0 24 24"><path d="M6 5h2.4v14H6zM19 5v14L9.4 12z"/></svg><span>Previous</span></button>
+    <button id="playBtn"><svg class="solid" viewBox="0 0 24 24"><path class="i-play" d="M7.5 4.5v15L20 12z"/><path class="i-pause" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg><span id="playLabel">Play</span></button>
+    <button id="nextBtn"><svg class="solid" viewBox="0 0 24 24"><path d="M15.6 5H18v14h-2.4zM5 5v14l9.6-7z"/></svg><span>Next</span></button>
+  </div>
+</section>
+
+<div id="toast" role="status"></div>
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center">This record player needs JavaScript.</p></noscript>
+</body>
+</html>
